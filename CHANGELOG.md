@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.9.50 (2026-12-03)
+
+- feat: backup - verify step, done drill on live vps(s)
+- feat: showing the limit of file, which is now 3M when restoring/migrating
+- fixed : clean up after three backups
+- feat: transfer huge size, tested with 15GB, might need more tests for huge size
+- fixed,  kill lsphp workers by name, never by command line
+- fixed test case on circleci
+- feat: migrate servers, another drill
+- feat: reload ols properly when import websites
+- feat: server 3 off-shore storages, tested on debian and almalinux
+- feat: off-store backup now set as three
+- feat: running the info showing firewall port list now asynchronously
+- feat: now the settings page will help user configure the backup and off-server delete rentention
+- feat: backup differential using tar
+- feat: backup incremental using tar
+- chore: replace native windows modal which is urgly by Tabler's modal
 ## v0.9.49 (2026-11-26)
 
 - fixed: test case regarding logrotate on github action when it does not run as root

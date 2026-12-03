@@ -1957,51 +1957,89 @@ function SetSelinuxPermissive() {
 # ------------------------------------------------------------------------------
 # Self-Healing: Install systemd drop-in overrides for critical services
 # ------------------------------------------------------------------------------
-# Adds Restart=always + rate limiting to third-party services (lsws, mariadb)
-# so systemd auto-restarts them on crash — even if the panel and agent are down.
-# KiwiPanel's own services already have restart policies in their unit files.
+# Adds Restart=on-failure + rate limiting to third-party services (OpenLiteSpeed,
+# MariaDB, Redis) so systemd restarts them 5 s after a crash, even if the panel
+# and agent are down; KiwiPanel's watchdog (a probe every 30 s, a heal after
+# three failures) is the second line. KiwiPanel's own services already have
+# restart policies in their unit files.
+#
+# Two things made this step add nothing to OpenLiteSpeed on Debian (2026-11-30,
+# work/command_now.md Q8.11): (1) each service was found with
+# `systemctl list-unit-files X | grep -q X`, which under `set -o pipefail`
+# fails (grep -q stops reading, systemctl dies of SIGPIPE, 141); (2) Debian's
+# package installs only /etc/init.d/lsws, run through a generated wrapper with
+# RemainAfterExit=yes and no main process, where Restart= can never fire.
+# Killed, OpenLiteSpeed stayed down 86 s with `systemctl is-active lsws`
+# answering "active". So a unit is found by asking systemd for one value at a
+# time (SelfHealingUnitId), the drop-in goes under the unit's own name, and a
+# forking unit systemd tracks no process for gets OpenLiteSpeed's PID file.
+# Drop-ins survive the package's upgrades (its rc-uninst.sh removes the unit
+# files only). Proven on Debian 12: back 6 s after a kill, 14 reloads, a
+# package reinstall and a reboot.
 # ------------------------------------------------------------------------------
+
+# SelfHealingUnitId prints the unit systemd loads under the first of the given
+# names (its own name: lshttpd.service for the lsws alias), or fails.
+function SelfHealingUnitId() {
+    local name id
+    for name in "$@"; do
+        if [[ "$(systemctl show -p LoadState --value "${name}.service" 2>/dev/null)" == "loaded" ]]; then
+            id="$(systemctl show -p Id --value "${name}.service" 2>/dev/null)"
+            if [[ -n "$id" ]]; then
+                printf '%s\n' "$id"
+                return 0
+            fi
+        fi
+    done
+    return 1
+}
+
 function SetupServiceSelfHealing() {
     PrintInfo "==> Configuring self-healing restart policies..."
 
     # Services to harden. Only includes services we manage — KiwiPanel's own
     # services (kiwipanel.service, kiwipanel-agent.service) already have
     # Restart=on-failure baked into their unit files.
-    local services=()
+    local units=() unit
+    local ols_unit=""
 
-    # OpenLiteSpeed — detect actual service name (lsws, lshttpd, or openlitespeed)
-    for svc in lsws lshttpd openlitespeed; do
-        if systemctl list-unit-files "${svc}.service" 2>/dev/null | grep -q "${svc}"; then
-            services+=("${svc}")
-            break
-        fi
-    done
-
-    # MariaDB — detect mariadb vs mysql
-    for svc in mariadb mysql; do
-        if systemctl list-unit-files "${svc}.service" 2>/dev/null | grep -q "${svc}"; then
-            services+=("${svc}")
-            break
-        fi
-    done
-
+    # OpenLiteSpeed: the agent calls it lsws (an alias of lshttpd.service on
+    # EL and Ubuntu, the init script's wrapper on Debian).
+    if unit="$(SelfHealingUnitId lsws lshttpd openlitespeed)"; then
+        units+=("$unit")
+        ols_unit="$unit"
+    else
+        PrintWarn "OpenLiteSpeed's unit was not found: no restart policy for it"
+    fi
+    # MariaDB — mariadb or mysql
+    if unit="$(SelfHealingUnitId mariadb mysql)"; then
+        units+=("$unit")
+    fi
     # Redis — optional, only if installed
-    if systemctl list-unit-files redis-server.service 2>/dev/null | grep -q redis-server; then
-        services+=("redis-server")
-    elif systemctl list-unit-files redis.service 2>/dev/null | grep -q redis; then
-        services+=("redis")
+    if unit="$(SelfHealingUnitId redis-server redis)"; then
+        units+=("$unit")
     fi
 
-    if [[ ${#services[@]} -eq 0 ]]; then
+    if [[ ${#units[@]} -eq 0 ]]; then
         PrintWarn "No third-party services detected for self-healing"
         return 0
     fi
 
-    for service in "${services[@]}"; do
-        local override_dir="/etc/systemd/system/${service}.service.d"
+    local override_dir supervise ols_supervised=false unit_dir="${KIWIPANEL_SYSTEMD_UNIT_DIR:-/etc/systemd/system}"
+    for unit in "${units[@]}"; do
+        override_dir="${unit_dir}/${unit}.d"
         mkdir -p "$override_dir"
+        supervise=""
+        # A forking unit with no PID file is not followed by systemd: give it
+        # OpenLiteSpeed's, so a crash ends the unit and Restart= fires.
+        if [[ "$unit" == "$ols_unit" &&
+              "$(systemctl show -p Type --value "$unit" 2>/dev/null)" == "forking" &&
+              -z "$(systemctl show -p PIDFile --value "$unit" 2>/dev/null)" ]]; then
+            supervise=$'PIDFile=/run/openlitespeed.pid\nRemainAfterExit=no\n'
+            ols_supervised=true
+        fi
 
-        cat > "${override_dir}/kiwipanel-restart.conf" << 'OVERRIDE'
+        cat > "${override_dir}/kiwipanel-restart.conf" << OVERRIDE
 # Installed by KiwiPanel — automatic restart on failure
 # See: https://kiwipanel.github.io/docs/self-healing
 [Unit]
@@ -2009,16 +2047,29 @@ StartLimitIntervalSec=300
 StartLimitBurst=5
 
 [Service]
-Restart=on-failure
+${supervise}Restart=on-failure
 RestartSec=5
 OVERRIDE
 
         chmod 644 "${override_dir}/kiwipanel-restart.conf"
-        PrintInfo "  Added restart policy for ${service}"
+        PrintInfo "  Added restart policy for ${unit}"
     done
 
     # Reload systemd to apply all overrides
     systemctl daemon-reload
+    if [[ -n "$ols_unit" && "$(systemctl show -p Restart --value "$ols_unit" 2>/dev/null)" != "on-failure" ]]; then
+        PrintWarn "OpenLiteSpeed's restart policy did not apply; the watchdog is its only restart"
+    fi
+    # systemd reads a PID file only when it starts or reloads the unit, and
+    # OpenLiteSpeed is already running: a graceful reload makes systemd follow
+    # it now rather than at the first reload a website change asks for.
+    if $ols_supervised && systemctl is-active --quiet "$ols_unit" &&
+       [[ "$(systemctl show -p MainPID --value "$ols_unit" 2>/dev/null)" == "0" ]]; then
+        systemctl reload "$ols_unit" || true
+        if [[ "$(systemctl show -p MainPID --value "$ols_unit" 2>/dev/null)" == "0" ]]; then
+            PrintWarn "systemd does not follow OpenLiteSpeed's process yet; it will from its next restart"
+        fi
+    fi
     PrintGreen "✓ Self-healing restart policies configured"
 }
 
