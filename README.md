@@ -10,9 +10,6 @@
 
 [![codecov](https://codecov.io/github/kiwipanel/kiwipanel/graph/badge.svg?token=LRQW6YYSOC)](https://codecov.io/github/kiwipanel/kiwipanel)
 
-<p align="center">
-  <img src="screenshot.png" alt="KiwiPanel Dashboard" width="600">
-</p>
 
 ## KiwiPanel
 
@@ -149,100 +146,6 @@ bash <(curl -fsSL https://raw.githubusercontent.com/kiwipanel/install/main/insta
 ```bash
 curl -sLO https://raw.githubusercontent.com/kiwipanel/install/main/install && chmod +x install && sudo bash install
 ```
-
-### Installer verification and selected steps
-
-Using a previously downloaded [installer](install), run `sudo bash install --verify-only`
-(or append `--verify-only` to the bootstrap invocation above). Verification can run
-on fresh, interrupted, or installed hosts. It does not download anything, source
-release helpers, create logs or locks, change markers, repair files, or initiate
-service actions. Downloading the bootstrap itself is separate from verification.
-
-Use `--steps=base_system,swap` to select exact names, in any order; execution and
-verification always follow installer order:
-`swap,base_system,firewall,ssl,mariadb,config,panel,ols,finalize`.
-Combine with `--verify-only` to check just those steps. Unknown options/names,
-empty lists/elements, whitespace, duplicates, and repeated options are rejected.
-
-Exit status: **0** means all selected checks passed (or selected installation
-steps completed); **1** means a check, prerequisite, or installation failed;
-**2** means invalid arguments. Verification reports every selected result and a
-failure count, never installation success. Existing completion markers are not
-proof that a check passes and are never removed by verification.
-
-Checks are deliberately observational: cron activity; swap/RAM; firewall backend
-rules for panel ingress and Fail2Ban service activity; certificate presence and
-expiry; MariaDB service activity and stored credential presence; config presence;
-panel/agent service activity and token files; OLS service/listener; and panel DB
-file presence. They **do not** validate database credentials, full firewall policy,
-admin creation, HTTP readiness, or artifact integrity. No SQL or HTTP health
-requests are made, avoiding request-triggered application/database logs.
-
-Without `--verify-only`, selective installation remains a fresh/interrupted-host
-bootstrap, **not** an installed-host repair/update tool. Omitted prerequisites
-are checked before any bootstrap mutation and are never silently installed:
-firewall/MariaDB/OLS require base system; config requires base system and MariaDB;
-panel requires base system, SSL, MariaDB and config; finalize requires all other
-steps. Selected prerequisites run first in canonical order. A passing prerequisite
-probe is only the baseline observation described above, not a readiness guarantee.
-The existing shared bootstrap (downloads, accounts, scaffold and permissions)
-still runs for accepted selective installations. A subset reports partial completion
-and does not create the full-install or finalize completion marker. Selecting all
-nine steps retains full-install behavior. Durable installed-host evidence still
-blocks later bootstrap runs, even after a selective run published binaries; use
-the documented update/operator workflows rather than bypassing that protection.
-
-### Functional readiness
-
-Run [`sudo bash install --readiness-check`](install:46) using the downloaded
-installer, or [`sudo kiwipanel panel readiness`](cmd/cli/panel/readiness.go:20)
-directly. The installer delegates to the installed CLI before prerequisites,
-helper loading, logs, locks, or mutations, preserving its output and exit status.
-It does not install a missing binary. Duplicate readiness flags and combinations
-with [`--verify-only`](install:28) or [`--steps`](install:38) are rejected with exit 2.
-
-Readiness checks configuration, the panel readiness endpoint, application MariaDB
-credentials, basic OpenLiteSpeed HTTP response, and an enabled root administrator.
-Unlike observational verification, it makes HTTP/SQL requests (which may generate
-server logs) and uses a temporary credential file; it performs no repairs.
-Exit 0 means ready, 1 means checks failed, and 2 means invalid arguments;
-launch failures retain their shell status (for example, 127 for a missing CLI).
-
-Full installs, including explicitly selecting all nine steps, run readiness once
-**after finalization/admin creation and before the success banner**. If it fails,
-the installer exits nonzero and reports that installation steps completed but
-readiness failed, without claiming success or automatically repairing/rolling back.
-Completed-step markers remain intact; they are not proof of readiness. Diagnose
-failed checks and rerun the readiness command rather than rerunning the bootstrap.
-Partial installs do not automatically run readiness; observational verification
-remains unchanged.
-
-#### Mandatory bootstrap release identity and SHA-256 verification
-
-Before downloading any release artifact, the bootstrap selects exactly one catalog
-record for the stable-channel version, `linux`, and the detected `amd64` or `arm64`
-architecture. That record must carry non-empty JSON-string `version`, `os`, and `arch`
-identity fields plus all three direct URLs: `download_url` (panel),
-`agent_download_url`, and `scaffold_url`. Each must equal its canonical public GitHub
-release URL for that same `v<version>` tag and architecture: panel
-`kiwipanel-linux-<arch>`, agent `kiwipanel-agent-linux-<arch>`, and shared
-`kiwipanel-scaffold.zip`. The bootstrap never derives companion URLs by substituting
-another URL; a wrong scheme, host, repository, tag, filename, architecture, query,
-fragment, or traversal-shaped path fails before a download. HTTPS redirects are
-restricted to HTTPS.
-
-The same selected record must provide `sha256` (panel), `agent_sha256`, and
-`scaffold_sha256` as JSON strings containing exactly 64 lowercase hexadecimal
-characters. The bootstrap compares each downloaded artifact's SHA-256 before the
-scaffold is extracted or any downloaded panel/agent binary can be installed or
-executed. Missing, `null`, empty, `Not provided`, non-string, malformed, hash-tool
-failure, mismatched metadata/artifacts, ambiguous matching records, and legacy records
-without the new direct URLs fail closed. This is an intentional catalog compatibility
-break; publish a complete schema-3 record before promotion.
-
-This validates public catalog-to-asset binding and downloaded bytes, not publisher
-authorization/signing, private staging, archive safety, cleanup, ownership hardening,
-or updater design.
 
 ##### Port 8443:
 On some cloud service providers such as Amazon Lightsail or Oracle, you have to manually open the port 8443 inside their control dashboards.
