@@ -10,12 +10,15 @@
 
 [![codecov](https://codecov.io/github/kiwipanel/kiwipanel/graph/badge.svg?token=LRQW6YYSOC)](https://codecov.io/github/kiwipanel/kiwipanel)
 
+<p align="center">
+  <img src="screenshot.png" alt="KiwiPanel Dashboard" width="600">
+</p>
 
 ## KiwiPanel
 
 ⚠️ WARNING: PRE-ALPHA RELEASE - DO NOT DEPLOY TO PRODUCTION
 
-KiwiPanel is a lightweight, open-source server control panel for managing a **LOMP stack**  
+KiwiPanel is a lightweight, source-available server control panel for managing a **LOMP stack**  
 (Linux, OpenLiteSpeed, MariaDB, PHP).
 
 It focuses on simplicity, transparency, and sane defaults — without bloat or lock-in.
@@ -23,8 +26,7 @@ It focuses on simplicity, transparency, and sane defaults — without bloat or l
 ### Where KiwiPanel stands (December 2026)
 
 KiwiPanel has been in development for almost three years: from the first commit on
-**13 January 2024** to today (**9 December 2026**), 1,061 days, with 1,158 commits made on
-250 of those days. The latest release is **v0.9.50**; work since then (the
+**13 January 2024** to today (**10 December 2026**), 1,062 days, with 1,158 commits. The latest release is **v0.9.50**; work since then (the
 streamed server move, imports from other panels) is on `main`. Features are covered by tests
 and, almost all of them, tried on real servers (Ubuntu 22.04/24.04/26.04, Debian 12,
 AlmaLinux 9/10) before they are called done. It is still pre-alpha: the database schema can
@@ -33,7 +35,7 @@ change between releases, and such a change means reinstalling.
 ### Key Features
 
 **Websites**
-- **Website management** - Full vhost lifecycle (create, suspend, activate, delete) on OpenLiteSpeed, with three site types: PHP, Reverse Proxy (whole site) and Static
+- **Website management** - Create and delete websites on OpenLiteSpeed, with three site types: PHP, Reverse Proxy (whole site) and Static; domains and aliases are set when the website is created
 - **Website creation wizard** - A Linux user per website, a client home per owner, optional database, optional WordPress, auto-generated client credentials; validated before anything is written, removed whole if a step fails
 - **Isolation** - Each website's folder is closed to every other website and client (`0710`, checked and repaired daily); `open_basedir` and `disable_functions` on by default; PHP's applied settings verified by asking PHP itself
 - **Recently deleted** - A deleted website waits (14 days by default) with its files, databases and certificate, and can be restored in one click
@@ -43,8 +45,9 @@ change between releases, and such a change means reinstalling.
 - **Panel address** - Give the panel its own domain with a Let's Encrypt certificate; `https://<ip>:8443` always stays as the way in
 - **HTTP auth** - Password-protected folders, never cached by a shared cache (Cloudflare)
 - **File manager** - Ace Editor, resumable uploads (tus), compress/extract, permissions, search, trash; every action runs through `os.Root`, so a website user cannot redirect the root agent with a link
-- **Terminal** - Per-website jailed terminal with a 5-layer sandbox, idle timeout, and an on/off switch
-- **PHP** - Per-site PHP 8.2–8.5, per-site settings, global PHP security presets that keep WordPress working, manual lsphp updates through package protection
+- **Terminal** - Per-website sandboxed terminal (5 layers: systemd sandbox, the website's own Linux user, command guard, restricted PATH, rcfile), idle timeout, an on/off switch, and recorded sessions an administrator can review and download
+- **PHP** - PHP 8.3–8.5 installed by default, chosen per site, with per-site settings; global security presets that keep WordPress working; per version a php.ini editor, extensions, LSAPI worker limits, phpinfo and logs; an optional switch letting owners add their own php.ini directives; manual lsphp updates through package protection
+- **Cron jobs** (new, December 2026; not yet drilled on every distribution) - Scheduled jobs per website, run as the website's own Linux user in a systemd timer and sandbox, never as root: WordPress cron and Laravel scheduler presets, or a custom command; a time limit, no overlapping runs, Run now, results and output, alerts when a job keeps failing. Jobs pause with the website (Recently deleted, owner suspended) and come back switched off after a restore or a move. Administrators see every website's jobs on one page, with Pause all and Resume all
 
 **WordPress**
 - **One-click WordPress install** - From the wizard or a website's Apps tab, checksummed download, run as the website's user in a sandbox
@@ -53,7 +56,7 @@ change between releases, and such a change means reinstalling.
 
 **Databases**
 - **MariaDB management** - Server-level administration plus a database tab per website (create, delete, users)
-- **Database backups and restores** - Manual and scheduled dumps, restore into a website's database with a safety copy and Undo, import of `.sql`/`.sql.gz` files up to 50 GB, size and time limits learned from the server
+- **Database backups and restores** - Manual and scheduled dumps, restore into a website's database with a safety copy and Undo, import of large `.sql`/`.sql.gz` files (the limit follows the longest-restore setting and the server's measured speed)
 
 **Backups**
 - **Website backups** - Full or files-only, zstd archives, read as the website's user, differential backups (a full every N), free-space checks before anything is written, schedules, a server backup policy for owners
@@ -64,23 +67,25 @@ change between releases, and such a change means reinstalling.
 **Migration**
 - **Import a website** - Bring one website from another KiwiPanel's backups
 - **Move a server here** - Bring a whole KiwiPanel server (owners, plans, websites, databases, certificates, schedules) from its off-server copies, or directly server to server over SSH without any storage in between, streamed so the old server needs little free disk
-- **From another panel** - Connect to an old server over SSH and import its websites from aaPanel, CloudPanel, CyberPanel, FastPanel, HestiaCP, WPTangToc or a server without a panel; each import is checked against the old site before it opens, with a report of what is left to do
-- **Move this server away** - Prepare a server for moving: holds the sites, takes fresh backups, proves every copy at the place
+- **From another panel** - Connect to an old server over SSH and import its websites from aaPanel, CloudPanel, CyberPanel, FastPanel, HestiaCP, Virtualmin (Apache or nginx, sub-servers and alias servers included), WPTangToc OLS, or a server with nginx or Apache set up by hand; each import is checked against the old site before it opens, with a report of what is left to do; the old server's cron jobs are listed on the website as suggestions, each added with one click
+- **Move this server away** - Prepare a server for moving: puts WordPress sites in maintenance, takes a fresh backup of every site, proves every copy at the place
 
 **Users, plans and limits**
 - **Users and roles** - Root administrator, administrators, clients, read-only demo accounts; each client has its own Linux account and home
-- **Plans** - Limits for websites, domains, databases and disk; refusals that name the plan and its numbers
-- **Disk limits** - Files and databases measured per client, enforced before every large write, optional hard limits through Linux group quotas
+- **Plans** - Limits for websites, domains, databases, disk and cron jobs (presets and custom commands allowed, most jobs per website, shortest interval); refusals that name the plan and its numbers
+- **Disk limits** - Files and databases measured per client; once "Enforce disk limits" is turned on, checked before every large write; optional hard limits through Linux group quotas
 
 **Server and security**
-- **Dashboard and health** - Live metrics, service control, a health report with 40+ checks, public status endpoint with support tokens
-- **Watchdog** - Restarts OpenLiteSpeed, MariaDB and Redis after a crash, even when systemd gave up
+- **Dashboard and health** - Live metrics and history charts, service control, a health report with 40+ checks, public status endpoint with support tokens
+- **Watchdog** - Restarts OpenLiteSpeed, MariaDB and Redis (when installed) after a crash, even when systemd gave up
 - **Updates** - Signed, checksummed self-update of panel and agent with database backup and rollback; OpenLiteSpeed updates with website checks and rollback; system updates
-- **Rescue token** - Root-level changes (root's SSH keys, SSH settings, the firewall switch, the root terminal) need a token only the server owner holds
+- **Rescue token** - Root-level changes need a token only the server owner holds: root's SSH keys, SSH settings, the firewall switch, and the rescue terminal and rescue file manager (root's own terminal and file manager inside the panel)
 - **SSH and firewall** - Root's SSH keys read from what sshd really uses, port and password settings with 30-second auto-rollback, UFW/firewalld rules, Fail2ban
-- **System tools** - Hostname, timezone, swap, processes, open ports, disk usage, scheduled reboot, NTP, DNS resolvers, sysctl presets, cron viewer, audit log from the journal
-- **Privilege separation** - The web panel runs unprivileged; a root agent does host work only through a typed, validated local API
-- **CLI** - `kiwipanel` for checks, diagnostics, hardening, backups, restore, migration and password reset; `kiwi` (bash) for rescue when nothing else runs
+- **Activity log** - Who did what in the panel, server-wide and per website; clients see their own, without administrators' addresses
+- **Passcode gate** - The panel answers only at `https://<ip>:8443/<passcode>`; change the passcode with `kiwipanel passcode`
+- **System tools** - Hostname, timezone, locale, swap, processes, open ports, disk usage, scheduled reboot, NTP, DNS resolvers, sysctl presets, journal size, out-of-memory history, the server's own cron jobs (read-only), audit log from the journal
+- **Privilege separation** - The web panel runs unprivileged; a root agent does host work only through a validated local API
+- **CLI** - `kiwipanel` for checks, diagnostics, hardening, repairs (`repair vhosts`, `repair linux-users`, `repair lsws`), backups, restore, migration, password reset, turning the panel off and on (`maintain lock|unlock`) and hiding the server's default page behind a decoy (`mask`); `kiwi` (bash) for rescue when nothing else runs
 
 ### Built for Developers & VPS Users
 
@@ -135,7 +140,7 @@ For an installed host, check for a release with:
 kiwipanel panel update
 ```
 
-Review and apply an available release from **Dashboard → System → Update**.
+Review and apply an available release from **Updates → KiwiPanel Updates**.
 
 **Option 1:**
 ```bash
@@ -146,6 +151,14 @@ bash <(curl -fsSL https://raw.githubusercontent.com/kiwipanel/install/main/insta
 ```bash
 curl -sLO https://raw.githubusercontent.com/kiwipanel/install/main/install && chmod +x install && sudo bash install
 ```
+
+### Installer verification and selected steps
+
+Using a previously downloaded [installer](install), run `sudo bash install --verify-only`
+(or append `--verify-only` to the bootstrap invocation above). Verification can run
+on fresh, interrupted, or installed hosts. It does not download anything, source
+release helpers, create logs or locks, change markers, repair files, or initiate
+service actions. Downloading the bootstrap itself is separate from verification.
 
 ##### Port 8443:
 On some cloud service providers such as Amazon Lightsail or Oracle, you have to manually open the port 8443 inside their control dashboards.
@@ -190,20 +203,19 @@ The roadmap below reflects the current direction, with progress status based on 
 - [x] Comprehensive log viewer (OLS, MariaDB, system, website access/error logs with statistics)
 - [x] Full website management:
   - Three site types: PHP, Reverse Proxy, Static (immutable at creation time)
-  - Virtual host creation with auto-generated per-site Linux user (`{owner}_{4-hex}`)
+  - Virtual host creation with an auto-generated Linux user per website (`{owner prefix}_{domain}`)
   - Client home directory + UID/GID collision resilience (agent retry + panel DB sync)
   - Confirmation page with directory structure preview
   - Document root configuration
-  - PHP version selection (8.2, 8.3, 8.4, 8.5)
-  - Website suspension/activation
-  - Domain configuration
+  - PHP version selection (8.3, 8.4, 8.5 installed by default)
+  - Domains and aliases at creation
   - Site-type guards (defense-in-depth: incompatible features return 404)
   - Website permission verification with fix commands
 - [x] Database management (create/delete users & databases)
 - [x] File manager with Ace Editor, upload (tus protocol), download, compress/decompress, chmod, search, trash
 - [x] Safe defaults for permissions and filesystem layout with per-website Linux users
 - [x] Non-destructive config generation (no silent overwrites)
-- [x] Per-website jailed terminal with systemd sandbox and Linux user isolation
+- [x] Per-website sandboxed terminal with systemd sandbox and Linux user isolation
 - [x] PHP version per site with suEXEC + lsphp pools
 - [x] SSL/TLS management:
   - Free Let's Encrypt certificates (automated issuance + renewal)
@@ -211,7 +223,7 @@ The roadmap below reflects the current direction, with progress status based on 
   - Certificate removal and renewal
   - Force HTTPS toggle
   - OLS virtual host SSL configuration
-- [x] Plans & quotas system with enforcement (websites, domains, databases, disk, feature toggles)
+- [x] Plans with enforced limits (websites, domains, databases, disk, cron jobs) and switches (rewrite rules, reverse proxy, app install, cron presets, custom cron commands)
 - [x] Demo mode (read-only admin account for showcasing)
 
 ---
@@ -222,7 +234,7 @@ The roadmap below reflects the current direction, with progress status based on 
 - [x] Security audit via `kiwipanel check` and the health report
 - [x] Firewall management (UFW / firewalld) with preview and auto-rollback
 - [x] Website terminal sandbox (systemd transient service, UID isolation, command guard, PATH restriction, rcfile, PAM limits)
-- [x] Website settings (general, security, static content, limits, index files, HTTP auth, redirects, danger zone)
+- [x] Website settings: HTTP auth, rewrite rules, PHP, SSL, danger zone (the security, static content, limits, index files and redirects tabs save their values but do not apply them yet: see Phase 5)
 - [x] PHP security: `open_basedir`, `disable_functions` presets, global hardening, audit trail
 - [x] Fail2ban integration
 - [x] SSH hardening (port, password login, root's keys) with rollback timer
@@ -258,12 +270,14 @@ The roadmap below reflects the current direction, with progress status based on 
 
 - [x] Off-server copies to up to three places (S3-compatible, SFTP, Dropbox, pCloud, Koofr), age-encrypted, verified, with retention
 - [x] One-click WordPress install
+- [x] Website cron jobs, run as the website's user (built; cross-distribution drill to come)
+- [x] Imports from other panels name the old server's cron jobs
 - [x] WordPress Toolkit (updates with automatic restore, verification, one-time login, hardening, address change)
 - [x] WordPress staging copies with refresh from production
 - [x] Import one website from another KiwiPanel
 - [x] Move a whole KiwiPanel server, through a backup place or directly over SSH (streamed)
-- [x] Import from aaPanel, CloudPanel, CyberPanel, FastPanel, HestiaCP, WPTangToc and panel-less servers
-- [ ] cPanel and DirectAdmin import
+- [x] Import from aaPanel, CloudPanel, CyberPanel, FastPanel, HestiaCP, Virtualmin, WPTangToc OLS and servers set up by hand (nginx or Apache)
+- [ ] cPanel and DirectAdmin import, then Plesk
 - [ ] Push a staging copy back to production
 - [ ] An attached disk as a backup place
 
@@ -272,9 +286,18 @@ The roadmap below reflects the current direction, with progress status based on 
 ### Phase 5 — Hardening & Operations ⬜ PLANNED
 **Goal:** Fewer surprises for whoever runs the server.
 
+- [ ] Schema freeze before the first release that keeps users' data (from then on, upgrades by migration instead of reinstall)
+- [ ] Suspending a website takes it offline (today the switch only marks it as suspended)
+- [ ] Apply the website settings that are saved but not applied yet (directory listing, gzip, limits, index files, redirects, hotlink protection)
 - [ ] Alerts by email and webhooks (Slack, Discord)
 - [ ] Two-factor authentication
 - [ ] A weekly fresh-install and update drill on every supported distribution
+- [ ] Test that backups really restore, not only that their bytes match
+- [ ] Protect the off-server storage account from a hacked server
+- [ ] Fail2ban for the panel and websites, not only SSH
+- [ ] Warn about vulnerable WordPress plugins and themes
+- [ ] A first-run checklist and one "Needs attention" page for the whole server
+- [ ] Install and remove PHP versions and extensions from Settings → Applications
 - [ ] Strictly typed agent protocol for every route
 - [ ] SELinux policy (KiwiPanel sets SELinux to Permissive today) and AppArmor
 - [ ] Config drift detection
@@ -291,8 +314,17 @@ The roadmap below reflects the current direction, with progress status based on 
 - [ ] Prometheus-compatible metrics
 - [ ] Performance tuning presets (OPcache, MariaDB)
 - [ ] Per-site traffic accounting
+- [ ] phpMyAdmin per database
+- [ ] Per-account CPU and memory limits
 
-> 📋 See [plans/ideas.md](plans/ideas.md) for the full 31-item feature roadmap with implementation details, design decisions, and strategic rationale.
+---
+
+### Phase 7 — KiwiPanel Cloud ⬜ PLANNED
+**Goal:** Services around the panel, and the commercial license.
+
+- [ ] cloud.kiwipanel.com
+- [ ] Offline license file for the commercial license
+- [ ] KiwiPanel Cloud backups: off-server storage a hacked server cannot delete
 
 ---
 
