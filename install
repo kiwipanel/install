@@ -193,6 +193,13 @@ export LC_ALL="${LC_ALL:-en_US.UTF-8}"
 # Stop on error
 set -euo pipefail
 
+# Every file and folder this installer and its scripts make gets the modes
+# they are written for, whatever root's umask is: under 077 (hardened servers,
+# CIS) /opt/kiwipanel/ssl/panel came out 0700 root and the panel could not read
+# its own certificate, so it never started (reliability drill, AlmaLinux 9,
+# 2026-12-06). Files that must be private set their own mode.
+umask 022
+
 # Every standard directory is on the installer's PATH, whatever the caller's
 # was. `sudo bash install` runs under sudo's secure_path, which on EL systems is
 # /sbin:/bin:/usr/sbin:/usr/bin: the kiwipanel wrapper the panel step writes to
@@ -313,11 +320,45 @@ if type -P apt-get >/dev/null 2>&1; then
     apt-get() { AptGetWaitingForLocks "$@"; }
 fi
 
+# dnf waits for another package manager ###############################
+# A fresh EL cloud server upgrades its packages through cloud-init at first
+# boot (Proxmox's cloud-init does by default; many hosting images too), and
+# dnf-makecache or dnf-automatic may run too. dnf waits for its lock by
+# itself, but two transactions share one package cache: the other run removed
+# a kernel package this one had downloaded, and "System upgrade failed"
+# stopped the install of a fresh AlmaLinux 9.9 VM (reliability drill,
+# 2026-12-06, twice). So every dnf this installer and the scripts it sources
+# run first waits, at most DNF_WAIT_SECONDS, while another dnf or yum runs.
+DNF_WAIT_SECONDS=900
+function OtherDnfRunning() {
+    pgrep -x dnf >/dev/null 2>&1 || pgrep -x yum >/dev/null 2>&1 ||
+        pgrep -x dnf-automatic >/dev/null 2>&1 || pgrep -x dnf5 >/dev/null 2>&1
+}
+function DnfWaitingForOthers() {
+    local deadline=$(( SECONDS + DNF_WAIT_SECONDS )) announced=-1
+    while OtherDnfRunning && (( SECONDS < deadline )); do
+        if (( announced < 0 || SECONDS - announced >= 60 )); then
+            printf 'Waiting for another package manager to finish (%s)...\n' \
+                "$(pgrep -a -x dnf 2>/dev/null | head -1 | cut -c1-80 || true)" >&2
+            announced=$SECONDS
+        fi
+        sleep 5
+    done
+    command dnf "$@"
+}
+# Defined only where dnf exists, as apt-get's: `command -v dnf` then names the
+# function, so the base step's "$PKG_MGR" waits too.
+if type -P dnf >/dev/null 2>&1; then
+    dnf() { DnfWaitingForOthers "$@"; }
+fi
+
 DEBUG=${DEBUG:-0}
 AUTO_UPGRADE=${AUTO_UPGRADE:-0}
 
 function InitializeInstallerRuntime() {
-    clear
+    # Without a terminal (cloud-init, a script over ssh) TERM is unset and
+    # clear fails, which under set -e stopped the whole install (drill N142).
+    clear 2>/dev/null || true
     date
 
     if command -v locale-gen >/dev/null 2>&1; then
@@ -633,7 +674,11 @@ function PreflightChecks() {
     # zstd: website backups are zstd-compressed where it exists, and a
     # website imported from another server (plan 23A) may be one; EL9 has
     # only libzstd until the package is added.
-    for cmd in curl wget unzip systemctl jq zstd; do
+    # tar and rsync: every website backup, restore and import runs them as
+    # the website's user; AlmaLinux 10's cloud image ships neither, and an
+    # import there failed after its whole download ("tar": executable file
+    # not found, drill N166, 2026-12-07).
+    for cmd in curl wget unzip systemctl jq zstd tar rsync; do
         if ! command -v "$cmd" >/dev/null 2>&1; then
             missing+=("$cmd")
         fi
@@ -2025,11 +2070,20 @@ function SetupServiceSelfHealing() {
         return 0
     fi
 
-    local override_dir supervise ols_supervised=false unit_dir="${KIWIPANEL_SYSTEMD_UNIT_DIR:-/etc/systemd/system}"
+    local override_dir supervise bound ols_supervised=false unit_dir="${KIWIPANEL_SYSTEMD_UNIT_DIR:-/etc/systemd/system}"
     for unit in "${units[@]}"; do
         override_dir="${unit_dir}/${unit}.d"
         mkdir -p "$override_dir"
         supervise=""
+        bound=""
+        # A stop (a reboot, a restart) that lands during a graceful reload
+        # leaves OpenLiteSpeed draining for its gracefulRestartTimeout, 300 s:
+        # Debian's generated unit then waits 5 minutes (reliability drill R3,
+        # a reboot during an import). 30 s bounds it; never for MariaDB, whose
+        # stop must finish writing.
+        if [[ "$unit" == "$ols_unit" ]]; then
+            bound=$'TimeoutStopSec=30\n'
+        fi
         # A forking unit with no PID file is not followed by systemd: give it
         # OpenLiteSpeed's, so a crash ends the unit and Restart= fires.
         if [[ "$unit" == "$ols_unit" &&
@@ -2047,7 +2101,7 @@ StartLimitIntervalSec=300
 StartLimitBurst=5
 
 [Service]
-${supervise}Restart=on-failure
+${supervise}${bound}Restart=on-failure
 RestartSec=5
 OVERRIDE
 

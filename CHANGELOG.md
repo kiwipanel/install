@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.9.51 (2026-12-10)
+
+- fixed: test cases relating to cron
+- feat: cron tested phrase 2
+- feat: cron implemented, tested
+- feat: do the drill when migrating virtualmin to kiwipanel, fixed curl missing on Debian 12
+- feat: fix github action
+- feat: fixed test case relating to ssh
+- feat: moving between kiwipanel using streaming method
+- feat: streaming when restoring websites from other panels, add tar and rsync by defaul when installing (almalinux does not ship these tools, weird
+- feat: supporting migrating sites from cloudpanel, tested stage 2
+- feat: supporting migrate data from Cloudpanel
+- feat: migrate data from other panels, test phrase 3
+- feat: migrate websites from other panels, step 3
+- feat: migrate websites from other panels/scripts, step 2
+- feat: migrate websites from other panels, step 1
+- fixed: extract files does not maintain the proper permission
+- feat: replace whole windows by Table's modal
 ## v0.9.50 (2026-12-03)
 
 - feat: backup - verify step, done drill on live vps(s)
