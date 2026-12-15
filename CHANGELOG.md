@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.9.52 (2026-12-15)
+
+- feat: added key to the github action - preparing to release
+- feat: add password-protected for reverse-proxy site
+- feat: backup to Google Drive
+- feat: notification/alert when panel went wrong, supporting email, telegram and other channels
+- feat: added box.com as remote server for backup
+- feat: update timezone properly, remove unknown option in systemd config
+- fixed: cron-job: four edge cases
 ## v0.9.51 (2026-12-10)
 
 - fixed: test cases relating to cron
