@@ -8,7 +8,6 @@
 [![Codacy Badge](https://app.codacy.com/project/badge/Grade/b1233420d6264734b6c79190bf03c354)](https://app.codacy.com/gh/kiwipanel/kiwipanel/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_grade)
 [![CircleCI](https://dl.circleci.com/status-badge/img/circleci/TdHcDLcKj4TGLSEydex7c4/KrDmj7ZSgx9CfqJDYaGqiU/tree/main.svg?style=svg&circle-token=CCIPRJ_Z5NjRKWznnW6hUrw8iWKk_72e33c3a3ad5ea0b1da43e617f5287a3cb19e53a)](https://dl.circleci.com/status-badge/redirect/circleci/TdHcDLcKj4TGLSEydex7c4/KrDmj7ZSgx9CfqJDYaGqiU/tree/main)
 
-[![codecov](https://codecov.io/github/kiwipanel/kiwipanel/graph/badge.svg?token=LRQW6YYSOC)](https://codecov.io/github/kiwipanel/kiwipanel)
 
 ## KiwiPanel
 
@@ -32,19 +31,25 @@ update to it: the update will try, fail its check and put v0.9.52 back. To move 
 and use **Migrate › Move a server here** to bring everything across. From that release on, the updater refuses such
 a release before it stops anything.
 
+**In the next release, website and client users lose every SSH login** (a hacked website could otherwise give itself a
+shell through `~/.ssh/authorized_keys`). A key placed by hand in a website user's `~/.ssh`, a git deploy key included,
+stops working: use the website's new **SFTP** tab instead.
+
 ### Key Features
 
 **Websites**
 - **Website management** - Create and delete websites on OpenLiteSpeed, with three site types: PHP, Reverse Proxy (whole site) and Static; domains and aliases are set when the website is created
 - **Website creation wizard** - A Linux user per website, a client home per owner, optional database, optional WordPress, auto-generated client credentials; validated before anything is written, removed whole if a step fails
-- **Isolation** - Each website's folder is closed to every other website and client (`0710`, checked and repaired daily); `open_basedir` and `disable_functions` on by default; PHP's applied settings verified by asking PHP itself
+- **Isolation** - Each website's folder is closed to every other website and client (`0710`, checked and repaired daily); `open_basedir` and `disable_functions` on by default; PHP's applied settings verified by asking PHP itself; every PHP and static website refuses `.git`, `.svn`, `.hg`, `.env` and `.ht*` files (on `main`, in the next release)
+- **SFTP for each website** (on `main`, in the next release; tried on Ubuntu 22.04, 24.04 and 26.04 and AlmaLinux 9.9 and 10.3, OpenSSH 8.9 to 10.2) - Upload and download a website's files with an SFTP program (FileZilla, WinSCP, Cyberduck, VS Code), from the website's **SFTP** tab: the website's own user, locked into its folder, one named key per person with its last login (a generated password only as a last resort, shown once and kept by nobody), never a shell, a tunnel, rsync or git over SSH. Suspending the website or moving it to Recently deleted closes it at once; a plan's **SFTP access** switch decides whether its owners may use it. Website and client users otherwise have no SSH login at all, so a hacked website can no longer give itself one by writing `~/.ssh/authorized_keys`
 - **Recently deleted** - A deleted website waits (14 days by default) with its files, databases and certificate, and can be restored in one click
 - **Suspend a website** (on `main`, in the next release) - An administrator takes a website offline in one click, with a reason its owner sees: every address answers 403 and none of its code runs, its cron jobs stop and its certificate waits, while its files, databases and backups are kept; Resume puts it back. Only an administrator can resume it, and a server move keeps it suspended
+- **Website settings** (on `main`, in the next release) - Compression, browser caching, index files, directory listing, redirects, hotlink protection, blocked IP addresses and the number of PHP processes, set per website and applied in OpenLiteSpeed, each proven by a request on a real server; a save OpenLiteSpeed refuses changes nothing, and a backup or a move carries them
 - **Reverse proxy** - Whole-site proxy or per-path rules, with SSRF and DNS-rebinding protection, WebSockets, health checks
 - **Rewrite rules & .htaccess** - Rewrite rule management, `.htaccess` compatibility checker and converter, and automatic OpenLiteSpeed reload when a `.htaccess` changes
 - **SSL/TLS** - Let's Encrypt with auto-renewal, custom certificate upload, Force HTTPS
 - **Panel address** - Give the panel its own domain with a Let's Encrypt certificate; `https://<ip>:8443` always stays as the way in
-- **HTTP auth** - Password-protected folders, never cached by a shared cache (Cloudflare)
+- **HTTP auth** - Password-protected folders for PHP, static and reverse proxy websites, never cached by a shared cache (Cloudflare)
 - **File manager** - Ace Editor, resumable uploads (tus), compress/extract, permissions, search, trash; every action runs through `os.Root`, so a website user cannot redirect the root agent with a link
 - **Terminal** - Per-website sandboxed terminal (5 layers: systemd sandbox, the website's own Linux user, command guard, restricted PATH, rcfile), idle timeout, an on/off switch, and recorded sessions an administrator can review and download
 - **PHP** - PHP 8.3–8.5 installed by default, chosen per site, with per-site settings; global security presets that keep WordPress working; per version a php.ini editor, extensions, LSAPI worker limits, phpinfo and logs; an optional switch letting owners add their own php.ini directives; manual lsphp updates through package protection
@@ -82,7 +87,8 @@ a release before it stops anything.
 - **Watchdog** - Restarts OpenLiteSpeed, MariaDB and Redis (when installed) after a crash, even when systemd gave up
 - **Updates** - Signed, checksummed self-update of panel and agent with database backup and rollback; OpenLiteSpeed updates with website checks and rollback; system updates
 - **Rescue token** - Root-level changes need a token only the server owner holds: root's SSH keys, SSH settings, the firewall switch, and the rescue terminal and rescue file manager (root's own terminal and file manager inside the panel)
-- **SSH and firewall** - Root's SSH keys read from what sshd really uses, port and password settings with 30-second auto-rollback, UFW/firewalld rules, Fail2ban
+- **SSH and firewall** - Root's SSH keys read from what sshd really uses, port and password settings with 30-second auto-rollback, UFW/firewalld rules, Fail2ban; website and client users have no SSH login of any kind, only their website's SFTP (on `main`, in the next release)
+- **PHP security audit page** - One PHP file to upload into any website, on KiwiPanel or another panel: what that website's code can reach (other websites, system files, secrets, local services, cloud metadata, its own SSH login) with a score out of 100 and how to fix each finding; the report hides the domain, users and addresses so it can be shared (`test/isolated_public.php`, the page at [kiwipanel.org/safe.php](https://kiwipanel.org/safe.php))
 - **Activity log** - Who did what in the panel, server-wide and per website; clients see their own, without administrators' addresses
 - **Passcode gate** - The panel answers only at `https://<ip>:8443/<passcode>`; change the passcode with `kiwipanel passcode`
 - **System tools** - Hostname, timezone, locale, swap, processes, open ports, disk usage, scheduled reboot, NTP, DNS resolvers, sysctl presets, journal size, out-of-memory history, the server's own cron jobs (read-only, on System › Cron Jobs), audit log from the journal
@@ -124,7 +130,7 @@ CentOS Stream and EOL distributions are not supported.
 ### Prerequisites
 
 - Fresh VPS with supported OS (systemd 249+ required)
-- Minimum 512MB RAM with swap, which the installer creates (1GB is recommended); an LXC or OpenVZ container without swap needs 1GB
+- Minimum 512MB RAM with swap, which the installer creates (1GB is better); an LXC or OpenVZ container without swap needs 1GB
 - Minimum 1GB disk space
 - Root access
 
@@ -169,7 +175,7 @@ On some cloud service providers such as Amazon Lightsail or Oracle, you have to 
 
 The roadmap below reflects the current direction, with progress status based on actual code implementation. Priorities may shift based on real-world usage and community feedback.
 
-Items not built yet are marked *recommended* or *not recommended* where a choice is open; nothing below Phase 5 is decided until it is built. Details and reasons: `work/39_kiwipanel_improvement.md`.
+Nothing below Phase 5 is decided until it is built. Details and reasons: `work/39_kiwipanel_improvement.md`.
 
 ### Phase 0 — Foundation (Pre-Alpha) ✅ COMPLETE
 **Goal:** Establish a clean, inspectable core with minimal abstraction.
@@ -238,7 +244,7 @@ Items not built yet are marked *recommended* or *not recommended* where a choice
 - [x] Security audit via `kiwipanel check` and the health report
 - [x] Firewall management (UFW / firewalld) with preview and auto-rollback
 - [x] Website terminal sandbox (systemd transient service, UID isolation, command guard, PATH restriction, rcfile, PAM limits)
-- [x] Website settings: HTTP auth, rewrite rules, PHP, SSL, danger zone (the security, static content, limits, index files and redirects tabs save their values but do not apply them yet: see Phase 5)
+- [x] Website settings: HTTP auth, rewrite rules, PHP, SSL, danger zone
 - [x] PHP security: `open_basedir`, `disable_functions` presets, global hardening, audit trail
 - [x] Fail2ban integration
 - [x] SSH hardening (port, password login, root's keys) with rollback timer
@@ -295,9 +301,11 @@ Items not built yet are marked *recommended* or *not recommended* where a choice
 
 - [x] The updater refuses a release whose database would not start on this server, before it stops anything (built; in the next release)
 - [x] Suspending a website takes it offline: every address answers 403, its cron jobs stop, only an administrator suspends or resumes, a move keeps it suspended (built; in the next release)
-- [ ] Hide the website settings that are saved but not applied yet (directory listing, gzip, limits, index files, redirects, hotlink protection), until each one really works — *recommended*
-- [ ] Two-factor authentication designed on paper (built in Phase 6) — *recommended*
-- [ ] SFTP folder layout decided on paper (sshd's chroot meets the website folder's permissions) — *recommended*
+- [x] The website settings that were saved but never applied now really apply: compression, browser caching, index files, directory listing, redirects, hotlink protection, blocked IP addresses and PHP processes, each proven by a request; a backup or move carries them (built; in the next release)
+- [x] PHP websites no longer stall above 10 PHP requests at once on a server with more than one CPU (built; in the next release)
+- [x] Every PHP and static website refuses dot-files (`.git`, `.env`, `.htaccess`) (built; in the next release)
+- [ ] Two-factor authentication designed on paper (built in Phase 6)
+- [x] SFTP folder layout decided and built: an SFTP login is chrooted at its client's folder, made root's (built; in the next release)
 - [ ] Schema freeze (from then on, upgrades by migration instead of reinstall)
 
 ---
@@ -306,46 +314,46 @@ Items not built yet are marked *recommended* or *not recommended* where a choice
 **Goal:** the panel's own security, people hosting WordPress, and fewer surprises for whoever runs the server.
 
 The panel's security
-- [ ] Two-factor authentication: authenticator app and recovery codes, passkeys later; root can reset it from the CLI — *recommended*
-- [ ] Your sessions: where you are signed in, sign out one or all — *recommended*
-- [ ] Fail2ban for the panel and websites (WordPress logins, xmlrpc), not only SSH, with the real visitor address behind Cloudflare — *recommended*
+- [ ] Two-factor authentication: authenticator app and recovery codes, passkeys later; root can reset it from the CLI
+- [ ] Your sessions: where you are signed in, sign out one or all
+- [ ] Fail2ban for the panel and websites (WordPress logins, xmlrpc), not only SSH, with the real visitor address behind Cloudflare
 
 WordPress and websites
-- [ ] Warn about vulnerable WordPress plugins and themes — *recommended*
-- [ ] WordPress hardening rules on by default for new installs — *recommended*
-- [ ] LiteSpeed Cache managed from the panel (install, purge, status) — *recommended*
-- [ ] SFTP for each website: its own user, chrooted, keys first, never a shell — *recommended*
-- [ ] A database browser (phpMyAdmin or Adminer) on its own address, signed in with a short-lived account — *recommended*
-- [ ] Outgoing mail that works: a local relay to your SMTP provider, with a cap per website — *recommended*
+- [ ] Warn about vulnerable WordPress plugins and themes
+- [ ] WordPress hardening rules on by default for new installs
+- [ ] LiteSpeed Cache managed from the panel (install, purge, status)
+- [x] SFTP for each website: its own user, chrooted, keys first, never a shell (built; in the next release)
+- [ ] A database browser (phpMyAdmin or Adminer) on its own address, signed in with a short-lived account
+- [ ] Outgoing mail that works: a local relay to your SMTP provider, with a cap per website
 
 Certificates
-- [ ] Let's Encrypt by DNS (manual TXT record) for wildcards and servers behind a proxy — *recommended*
-- [ ] Cloudflare Origin CA certificates accepted as custom certificates — *recommended*
-- [ ] Check the domain points here before asking Let's Encrypt — *recommended*
+- [ ] Let's Encrypt by DNS (manual TXT record) for wildcards and servers behind a proxy
+- [ ] Cloudflare Origin CA certificates accepted as custom certificates
+- [ ] Check the domain points here before asking Let's Encrypt
 
 Running the server
-- [ ] A first-run checklist and one "Needs attention" page for the whole server, including PHP versions past their security support — *recommended*
-- [ ] Test that backups really restore, not only that their bytes match — *recommended*
-- [ ] A weekly fresh-install and update drill on every supported distribution — *recommended*
-- [ ] Website uptime checks (a site that stops answering raises an alert) — *recommended*
-- [ ] Measure and publish KiwiPanel's own memory and disk footprint on a 1 GB server — *recommended*
-- [ ] Size the server from its RAM and CPUs: MariaDB, PHP workers, kernel settings, applied at install, shown and offered later, a resize noticed — *recommended*
-- [ ] BBR congestion control and Transparent Huge Pages off — *recommended*
+- [ ] A first-run checklist and one "Needs attention" page for the whole server, including PHP versions past their security support
+- [ ] Test that backups really restore, not only that their bytes match
+- [ ] A weekly fresh-install and update drill on every supported distribution
+- [ ] Website uptime checks (a site that stops answering raises an alert)
+- [ ] Measure and publish KiwiPanel's own memory and disk footprint on a 1 GB server
+- [ ] Size the server from its RAM and CPUs: MariaDB, PHP workers, kernel settings, applied at install, shown and offered later, a resize noticed
+- [ ] BBR congestion control and Transparent Huge Pages off
 - [ ] Protect the off-server storage account from a hacked server
 - [ ] Install and remove PHP versions and extensions from Settings → Applications
-- [ ] A public demo server and a Proxmox community script — *recommended, after the next release*
+- [ ] A public demo server and a Proxmox community script (after the next release)
 
 ---
 
 ### Phase 7 — For developers ⬜ PLANNED
 **Goal:** run more than PHP, and finish what is half there.
 
-- [ ] Apply the website settings hidden in Phase 5, each proven by a request, with config drift detection
+- [ ] Config drift detection for the website settings
 - [ ] Limit who can reach the panel's sign-in page (addresses, enforced in the firewall)
 - [ ] Block addresses or countries per website
 - [ ] Node.js and Python apps that KiwiPanel starts and keeps running
 - [ ] Git deploy with a webhook and a deploy script
-- [ ] Remote access to a database (through an SSH tunnel first)
+- [ ] Remote access to a database (through an administrator's SSH tunnel first; website SFTP logins never tunnel)
 - [ ] Cloudflare DNS: records, DNS-01 certificates and Tunnel
 - [ ] Redis or Valkey object cache, one per website
 - [ ] Traffic per website
@@ -369,7 +377,7 @@ Running the server
 - [ ] More one-click apps (Laravel and others)
 - [ ] Strictly typed agent protocol for every route
 - [ ] SELinux policy (KiwiPanel sets SELinux to Permissive today) and AppArmor
-- [ ] Docker, with its own security design — *not recommended before the rest*
+- [ ] Docker, with its own security design (after the rest)
 - [ ] Translations (Vietnamese first) — *decide at 1.0*
 
 ---
@@ -386,14 +394,14 @@ Running the server
 ### Kept for the future
 - [ ] Resellers (WHM, DirectAdmin style): a reseller creates clients and plans within their own allowance, never touching the server
 
-### Recommended to leave out (not decided)
-- DNS server and email hosting — *not recommended*: deliverability and blocklists are a permanent job; outgoing mail and Cloudflare DNS cover the need
-- Plain FTP — *not recommended*: SFTP instead
-- A choice of web servers or an app store — *not recommended*: KiwiPanel is OpenLiteSpeed, MariaDB, PHP
-- PHP versions without security support — *not recommended*: the panel names them instead
-- Website templates — *not recommended now*
+### Left out for now (not decided)
+- DNS server and email hosting: deliverability and blocklists are a permanent job; outgoing mail and Cloudflare DNS cover the need
+- Plain FTP: SFTP instead
+- A choice of web servers or an app store: KiwiPanel is OpenLiteSpeed, MariaDB, PHP
+- PHP versions without security support: the panel names them instead
+- Website templates, for now
 - Several servers in one panel — out of scope
-- A one-time setup link instead of the installer's terminal output — *not recommended*: the terminal is safer
+- A one-time setup link instead of the installer's terminal output: the terminal is safer
 
 ---
 
