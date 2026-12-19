@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.9.53 (2026-12-19)
+
+- feat: added/well actually it is a config so that fail2ban will also protect login route
+- feat: managing session of users logged in and out
+- feat: sftp implemented
+- feat: settings in each website now work, proved with drills
+- feat: suspended website now return 403
+- feat: first step to frozen schema, preparing for releasing of 1.0 version
 ## v0.9.52 (2026-12-15)
 
 - feat: added key to the github action - preparing to release
