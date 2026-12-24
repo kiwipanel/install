@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.9.54 (2026-12-24)
+
+- chore: clean up docs, fixed issue on github action relating to leaking goroutine
+- feat: set new user for ols to access log since 1.9.6
+- feat: restructure circleci to avoid duplicate testing that consumes lots of time
+- feat: increaset time alloted to circle ci to 40 minutes
+- fixed: cicd - no longer check challenge folder on website when initialise vhost
+- fixed: normal users (when panel is compromised, hopefully not, even) cannot edit vhost from now
+- feat: move the ssl-challenge to root-owner folder to avoid user accidentally remove the folder, that in turn cases the openlitespeed -t fail
+- feat: adminer phrase 4, drilled
+- feat: adminer for opening db, only 60 minutes, need a domain for security
+- fixed: upgrade csrf lib to the latest
+- feat: installing application, round 2
+- feat: added nodejs as an external option user can install via kiwipanel
+- feat: install php version and extentions
+- feat: security - setting up 2factor
 ## v0.9.53 (2026-12-19)
 
 - feat: added/well actually it is a config so that fail2ban will also protect login route

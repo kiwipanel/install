@@ -1334,12 +1334,29 @@ function FixPermissions() {
     # The scaffold ships no database since 2026-11-12, so the zip has no
     # data/ folder: create every one here, never rely on the zip for it. The
     # panel then builds data/kiwipanel.db from the schema in its binary.
-    for mutable_dir in config data logs meta; do
+    for mutable_dir in data logs meta; do
         mkdir -p "$INSTALL_DIR/$mutable_dir"
         chown -R kiwipanel:kiwisecure "$INSTALL_DIR/$mutable_dir"
         find "$INSTALL_DIR/$mutable_dir" -type d -exec chmod 750 {} \;
         find "$INSTALL_DIR/$mutable_dir" -type f -exec chmod 640 {} \;
     done
+
+    # The configuration is root's (plan 51): OpenLiteSpeed's root process
+    # loads config/lsws/config/kiwipanel.conf and the root agent writes the
+    # vhosts there, so nothing in it may be the panel's to rename or rewrite.
+    # The panel only reads it, by its group. The folder stays in the unit's
+    # ReadWritePaths, so it must exist. The agent sets the same owners at
+    # every start (internal/agent/config_owners.go); keep the two equal.
+    mkdir -p "$INSTALL_DIR/config"
+    chown -R -P root:kiwisecure "$INSTALL_DIR/config"
+    find -P "$INSTALL_DIR/config" -type d -exec chmod 750 {} \;
+    find -P "$INSTALL_DIR/config" -type f -exec chmod 640 {} \;
+    chmod 751 "$INSTALL_DIR/config"
+    if [ -d "$INSTALL_DIR/config/lsws" ] && [ ! -L "$INSTALL_DIR/config/lsws" ]; then
+        chown root:root "$INSTALL_DIR/config/lsws"
+        chmod 751 "$INSTALL_DIR/config/lsws"
+        [ -d "$INSTALL_DIR/config/lsws/vhosts" ] && chmod 751 "$INSTALL_DIR/config/lsws/vhosts"
+    fi
 
     # SSL certificates: panel needs to read them (kiwipanel:kiwisecure ownership).
     # The directory structure is root-controlled but the cert/key files themselves
