@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.9.56 (2026-12-25)
+
+- feat: add helpful features for kiwi (independent binary in bash for rescuing
+- fixed hst does not apply when switching, now it does
 ## v0.9.55 (2026-12-25)
 
 - fixed: racing testing in github action does not pass, now fixed
