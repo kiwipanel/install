@@ -2,37 +2,37 @@
   "schema": 2,
   "channels": {
     "stable": {
-      "latest": "0.9.54"
+      "latest": "0.9.55"
     }
   },
   "releases": [
     {
-          "version": "0.9.54",
+          "version": "0.9.55",
           "channel": "stable",
-          "release_date": "2026-12-24",
+          "release_date": "2026-12-25",
           "os": "linux",
           "arch": "amd64",
-          "download_url": "https://github.com/kiwipanel/install/releases/download/v0.9.54/kiwipanel-linux-amd64",
-          "agent_download_url": "https://github.com/kiwipanel/install/releases/download/v0.9.54/kiwipanel-agent-linux-amd64",
-          "scaffold_url": "https://github.com/kiwipanel/install/releases/download/v0.9.54/kiwipanel-scaffold.zip",
-          "sha256": "1d65c95bb18abc42c77a313cefdd7705d57c9249281988d3a9705440f96f2e46",
-          "agent_sha256": "4bda9c57f00462ab7d8709a3518655a37a68f72dc8ab39ae87e5da4fe14b9812",
-          "scaffold_sha256": "51d36c299c3d916c6e6db142a034905d7830b7a1177d596fd9a571d9fd8bc020",
-          "notes": "Release v0.9.54"
+          "download_url": "https://github.com/kiwipanel/install/releases/download/v0.9.55/kiwipanel-linux-amd64",
+          "agent_download_url": "https://github.com/kiwipanel/install/releases/download/v0.9.55/kiwipanel-agent-linux-amd64",
+          "scaffold_url": "https://github.com/kiwipanel/install/releases/download/v0.9.55/kiwipanel-scaffold.zip",
+          "sha256": "727bc5ad874b2e713966063c54446946da0919c340aaf196dbded6bdcc7f586c",
+          "agent_sha256": "57b7e015ccec2169838f14efc0f554b05836044d7992fbe1394a129d39d4433e",
+          "scaffold_sha256": "f6c694bcf3add3ed5c07362579a45f675451ca900b84088452461a78d62ad539",
+          "notes": "Release v0.9.55"
         },
         {
-          "version": "0.9.54",
+          "version": "0.9.55",
           "channel": "stable",
-          "release_date": "2026-12-24",
+          "release_date": "2026-12-25",
           "os": "linux",
           "arch": "arm64",
-          "download_url": "https://github.com/kiwipanel/install/releases/download/v0.9.54/kiwipanel-linux-arm64",
-          "agent_download_url": "https://github.com/kiwipanel/install/releases/download/v0.9.54/kiwipanel-agent-linux-arm64",
-          "scaffold_url": "https://github.com/kiwipanel/install/releases/download/v0.9.54/kiwipanel-scaffold.zip",
-          "sha256": "62988cada12a38606ed70ae432e60284dbd0a961016ad6d74fc374f18710cb6c",
-          "agent_sha256": "b6932981ec56b28844768fb9d8d3a443eefaac4d7b7cf39fab4b353289df2c88",
-          "scaffold_sha256": "51d36c299c3d916c6e6db142a034905d7830b7a1177d596fd9a571d9fd8bc020",
-          "notes": "Release v0.9.54"
+          "download_url": "https://github.com/kiwipanel/install/releases/download/v0.9.55/kiwipanel-linux-arm64",
+          "agent_download_url": "https://github.com/kiwipanel/install/releases/download/v0.9.55/kiwipanel-agent-linux-arm64",
+          "scaffold_url": "https://github.com/kiwipanel/install/releases/download/v0.9.55/kiwipanel-scaffold.zip",
+          "sha256": "dc879505abfec57c0d378e48531877683cf8e310e435c876c429ffe11d7c57eb",
+          "agent_sha256": "a8ae1b3a05e18dae650f501d8860983a4b8a1ee4354f16b5e702aed3cfb61825",
+          "scaffold_sha256": "f6c694bcf3add3ed5c07362579a45f675451ca900b84088452461a78d62ad539",
+          "notes": "Release v0.9.55"
         }
   ]
 }
