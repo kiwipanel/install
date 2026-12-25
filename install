@@ -1001,7 +1001,7 @@ function DownloadPackage() {
         return 1
     fi
 
-    # 1. Download architecture-independent scaffold (scripts, config, systemd, templates)
+    # 1. Download architecture-independent scaffold (scripts, config, systemd; the vhost templates are in the agent binary since v0.9.55)
     PrintInfo "==> Downloading KiwiPanel scaffold"
     PrintInfo "    URL: $KIWIPANEL_SCAFFOLD_URL"
     LogInfo "Scaffold download: version=${KIWIPANEL_VERSION:-unknown} arch=${KIWIPANEL_ARCH:-unknown} url=$KIWIPANEL_SCAFFOLD_URL expected_sha256=${KIWIPANEL_SCAFFOLD_SHA256:-Not provided}"
@@ -1097,7 +1097,7 @@ function PublishBinaryAtomically() {
 }
 
 function ExtractPackage() {
-    # 1. Extract scaffold (scripts, config, systemd, templates)
+    # 1. Extract scaffold (scripts, config, systemd)
     PrintInfo "==> Extracting scaffold"
     # The scaffold ships no database since 2026-11-12 (the panel builds it at
     # first start from the schema in its binary). An older release's scaffold
@@ -1814,6 +1814,14 @@ function InstallSystemdService() {
     # Only install update service/path if they exist in source
     if [[ -f "$INSTALL_DIR/systemd/kiwipanel-update.service" ]]; then
         install_unit_file "kiwipanel-update.service" || return 1
+    fi
+    # The limits of the update (plan 45 2.4): a drop-in, so the agent can put the
+    # same file on servers installed before it without replacing the unit.
+    local update_dropin="kiwipanel-update.service.d/50-kiwipanel-release.conf"
+    if [[ -f "$INSTALL_DIR/systemd/$update_dropin" ]]; then
+        install -d -m 0755 /etc/systemd/system/kiwipanel-update.service.d || return 1
+        install -m 0644 "$INSTALL_DIR/systemd/$update_dropin" "/etc/systemd/system/$update_dropin" || return 1
+        PrintInfo "Installed drop-in: $update_dropin"
     fi
 
     if [[ -f "$INSTALL_DIR/systemd/kiwipanel-update.path" ]]; then

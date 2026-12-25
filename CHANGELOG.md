@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.9.55 (2026-12-25)
+
+- fixed: racing testing in github action does not pass, now fixed
+- fixed: when running a test, using /usr folder as root can write data there
+- fixed: test cases fail on cicd given the mistmatch betwween db created for testing
+- feat: safeguard for updating, allowing to update kiwipanel file, not just binaries
+- feat: update progress now shows the proper/more detail message when it is fail
 ## v0.9.54 (2026-12-24)
 
 - chore: clean up docs, fixed issue on github action relating to leaking goroutine
