@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.9.57 (2026-12-26)
+
+- feat: clean up unneeded feature in the kiwi bash
+- feat: added google driver as a source of remote backup server when import or restore
+- feat: add kiwi inspect to the bash binary, using in emergency situation
+- chore: improve the UIUX mostly wording in the off-shore backup page
+- fixed ssl when is forced to use
 ## v0.9.56 (2026-12-25)
 
 - feat: add helpful features for kiwi (independent binary in bash for rescuing
