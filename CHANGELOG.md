@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.9.58 (2026-12-28)
+
+- feat: browser will not keep the static files as cached, speed up dashboard
+- feat: compress pages
+- feat: stop checking ip, speed up loading on dashboard
+- fixrd videojs
+- feat: remove Reset button which does nothing
+- feat: cleanup htxm and other lib dont use, use local libs jnstead of cdm
 ## v0.9.57 (2026-12-26)
 
 - feat: clean up unneeded feature in the kiwi bash
